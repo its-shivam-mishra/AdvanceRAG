@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AdvanceRAG Orchestrator</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Login Overlay -->
+    <div id="login-overlay" class="overlay active">
+        <div class="login-card glass">
+            <h2>AdvanceRAG Login</h2>
+            <p>Please enter your credentials to access the orchestrator.</p>
+            <form id="login-form">
+                <input type="text" id="username" placeholder="Username (e.g. shivam1)" required>
+                <input type="password" id="password" placeholder="Password (e.g. Abc@12345)" required>
+                <button type="submit">Sign In</button>
+                <p id="login-error" class="error hidden"></p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Application Container -->
+    <div id="app-container" class="app-container hidden">
+        <!-- Sidebar -->
+        <aside class="sidebar glass">
+            <div class="sidebar-header">
+                <h3>AdvanceRAG</h3>
+                <span id="user-badge" class="badge"></span>
+            </div>
+            
+            <div class="sidebar-section">
+                <h4>Knowledge Base</h4>
+                <div class="upload-area" id="upload-area">
+                    <p>Drag & Drop files here</p>
+                    <span>or</span>
+                    <label class="custom-file-upload">
+                        <input type="file" id="file-input" multiple>
+                        Select Files
+                    </label>
+                </div>
+                <div id="upload-status" class="status-message"></div>
+            </div>
+
+            <div class="sidebar-section">
+                <h4>Session Details</h4>
+                <p id="session-info" class="session-info">Connecting...</p>
+                <button id="logout-btn" class="btn-secondary">Logout</button>
+            </div>
+        </aside>
+
+        <!-- Main Chat Interface -->
+        <main class="chat-container glass">
+            <div id="chat-history" class="chat-history">
+                <div class="message system">
+                    <div class="avatar">AI</div>
+                    <div class="content">
+                        <p>Welcome to AdvanceRAG. I am your stateful enterprise AI orchestrator. How can I assist you today?</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chat-input-area">
+                <form id="chat-form">
+                    <textarea id="chat-input" placeholder="Type your message..." rows="1" required></textarea>
+                    <button type="submit" id="send-btn">
+                        <svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path></svg>
+                    </button>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
