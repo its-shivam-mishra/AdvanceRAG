@@ -12,3 +12,4 @@ class AgentState(TypedDict):
     citations: List[str]
     devops_title: str | None
     devops_description: str | None
+    devops_ticket_type: str | None

@@ -16,12 +16,19 @@ class AzureOpenAIEmbeddings:
     async def embed_chunks(self, chunks: List[str]) -> List[List[float]]:
         """Generate embeddings for document chunks using Azure OpenAI."""
         try:
-            from openai import AzureOpenAI
-
-            client = AzureOpenAI(api_key=self.api_key, azure_endpoint=self.endpoint, api_version="2024-02-15-preview")
+            from openai import AsyncAzureOpenAI
+            
+            deployment = os.getenv("AZURE_OPENAI_EMBEDDING_DEPLOYMENT", self.model)
+            client = AsyncAzureOpenAI(
+                api_key=self.api_key, 
+                azure_endpoint=self.endpoint, 
+                api_version="2024-02-15-preview",
+                max_retries=0,
+                timeout=10.0
+            )
             embeddings = []
             for chunk in chunks:
-                response = client.embeddings.create(input=chunk, model=self.model)
+                response = await client.embeddings.create(input=chunk, model=deployment)
                 embeddings.append(response.data[0].embedding)
             logger.info(f"Generated {len(embeddings)} embeddings")
             return embeddings

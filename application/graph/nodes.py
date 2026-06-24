@@ -173,46 +173,65 @@ async def execute_sql(state: AgentState, config: Optional[RunnableConfig] = None
 
 async def devops_slot_filling(state: AgentState, config: Optional[RunnableConfig] = None) -> Dict[str, Any]:
     config = config or {}
-    """Analyzes conversation to extract Title and Description for DevOps ticket."""
+    """Analyzes conversation to extract Type, Title and Description for DevOps ticket."""
     messages = state.get("messages", [])
     if not messages:
         return {}
         
-    query_intent = messages[-1].content.lower()
-    
     title = state.get("devops_title")
     desc = state.get("devops_description")
+    ticket_type = state.get("devops_ticket_type")
     
-    # Mock LLM slot filling extraction
-    if "title:" in query_intent:
-        title = "Mock Title"
-    if "description:" in query_intent:
-        desc = "Mock Description"
+    try:
+        llm = _get_llm()
+        system_prompt = SystemMessage(content=f"""You are a DevOps assistant helping the user create a ticket.
+Currently known information:
+- Ticket Type: {ticket_type or 'Unknown'}
+- Title: {title or 'Unknown'}
+- Description: {desc or 'Unknown'}
+
+If the user provides new information, update it.
+If any of these are 'Unknown', ask the user to provide them. 
+For Ticket Type, the user MUST choose from: Bug, Epic, Incident, Issue, Task, User Story.
+If all three are known (or newly provided in the current message), reply EXACTLY in this format:
+TYPE: <type>
+TITLE: <title>
+DESC: <description>
+""")
+        prompt_messages = [system_prompt] + messages[-5:]
+        response = await llm.ainvoke(prompt_messages)
         
-    if "create a bug with title" in query_intent:
-        title = "Mock Title"
-        desc = "Mock Description"
-        
-    # If missing, ask the user
-    if not title or not desc:
-        return {
-            "messages": [AIMessage(content="Please provide a Title and Description for the ticket.")],
-            "devops_title": title,
-            "devops_description": desc
-        }
-    
-    return {
-        "devops_title": title,
-        "devops_description": desc
-    }
+        content = response.content
+        if "TYPE:" in content and "TITLE:" in content and "DESC:" in content:
+            lines = content.split('\n')
+            for line in lines:
+                if line.startswith("TYPE:"): ticket_type = line.replace("TYPE:", "").strip()
+                if line.startswith("TITLE:"): title = line.replace("TITLE:", "").strip()
+                if line.startswith("DESC:"): desc = line.replace("DESC:", "").strip()
+                
+            return {
+                "devops_ticket_type": ticket_type,
+                "devops_title": title,
+                "devops_description": desc
+            }
+        else:
+            return {
+                "messages": [AIMessage(content=content)],
+                "devops_ticket_type": ticket_type,
+                "devops_title": title,
+                "devops_description": desc
+            }
+    except Exception as e:
+        return {"messages": [AIMessage(content=f"Error extracting ticket details: {str(e)}")], "devops_ticket_type": ticket_type, "devops_title": title, "devops_description": desc}
 
 async def devops_approval_gate(state: AgentState, config: Optional[RunnableConfig] = None) -> Dict[str, Any]:
     config = config or {}
     """Gate node before committing to Azure DevOps."""
     title = state.get("devops_title", "")
     desc = state.get("devops_description", "")
+    ticket_type = state.get("devops_ticket_type", "Bug")
     return {
-        "messages": [AIMessage(content=f"You are about to create a DevOps ticket:\nTitle: {title}\nDescription: {desc}\nDo you approve? (Yes/Approve)")]
+        "messages": [AIMessage(content=f"You are about to create a DevOps ticket:\nType: {ticket_type}\nTitle: {title}\nDescription: {desc}\nDo you approve? (Yes/Approve)")]
     }
 
 async def devops_commit(state: AgentState, config: Optional[RunnableConfig] = None) -> Dict[str, Any]:
@@ -220,10 +239,11 @@ async def devops_commit(state: AgentState, config: Optional[RunnableConfig] = No
     """Commits the ticket to Azure DevOps via MCP Client."""
     title = state.get("devops_title", "")
     desc = state.get("devops_description", "")
+    ticket_type = state.get("devops_ticket_type", "Bug")
     
     from infrastructure.mcp_client import MCPEngineClient
     client = MCPEngineClient()
-    result = await client.create_work_item(title=title, description=desc)
+    result = await client.create_work_item(title=title, description=desc, ticket_type=ticket_type)
     
     response = f"Ticket created successfully! ID: {result['ticket_id']}\nURL: {result['url']}"
     return {"context": [{"result": response}], "citations": ["[DevOps_API]"]}

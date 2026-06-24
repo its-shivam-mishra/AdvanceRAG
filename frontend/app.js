@@ -131,8 +131,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const formData = new FormData();
         formData.append('file', files[0]);
         // In a real app we might prompt for these, hardcoding for demo
-        formData.append('department', 'General');
-        formData.append('tenant', 'TenantA');
+        // formData.append('department', 'General');
+        // formData.append('tenant', 'TenantA');
 
         try {
             const res = await fetch('/api/v1/documents/upload', {
@@ -278,8 +278,8 @@ document.addEventListener('DOMContentLoaded', () => {
                                 }
                             }
                             
-                            // Handling gate pausing
-                            if (data.node === 'devops_approval_gate' && data.content) {
+                            // Handling gate pausing and slot filling
+                            if ((data.node === 'devops_approval_gate' || data.node === 'devops_slot_filling') && data.content) {
                                 if (!assistantMsgId) {
                                     appendMessage('assistant', data.content);
                                 }

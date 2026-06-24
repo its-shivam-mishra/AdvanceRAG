@@ -55,7 +55,8 @@ def create_workflow(checkpointer=None):
                 
         title = state.get("devops_title")
         desc = state.get("devops_description")
-        if not title or not desc:
+        ticket_type = state.get("devops_ticket_type")
+        if not title or not desc or not ticket_type:
             return END
             
         return "devops_approval_gate"

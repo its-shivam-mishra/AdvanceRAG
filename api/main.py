@@ -110,5 +110,5 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends()):
         if not user or user.password_hash != form_data.password:
             raise HTTPException(status_code=401, detail="Invalid username or password")
             
-        token = create_access_token(user.username, user.role, expires_delta=timedelta(hours=24), tenant=user.tenant)
+        token = create_access_token(user.username, user.role, department=user.department, tenant=user.tenant, expires_delta=timedelta(hours=24))
         return {"access_token": token, "token_type": "bearer"}
